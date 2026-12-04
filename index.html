@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SBA 2027 — Etik Kurul Portalı</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #F5F3EE;
+      --ink:      #1A1814;
+      --accent:   #C8502A;
+      --muted:    #8C8880;
+      --line:     #D8D4CC;
+      --card-bg:  #FFFFFF;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── LAYOUT ── */
+    .shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .logo-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(1.4); opacity: 0.7; }
+    }
+
+    .logo-text {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .year-badge {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* ── MAIN ── */
+    main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px 0 40px;
+      gap: 48px;
+    }
+
+    /* ── HERO ── */
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.4rem, 6vw, 3.8rem);
+      line-height: 1.1;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 20px;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .hero p {
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 520px;
+    }
+
+    /* ── STAT STRIP ── */
+    .stats {
+      display: flex;
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .stat {
+      flex: 1;
+      background: var(--card-bg);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.2rem;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stat.accent-stat .stat-val { color: var(--accent); }
+
+    /* ── CTA ── */
+    .cta-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--ink);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 14px 28px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary svg {
+      transition: transform 0.2s;
+    }
+
+    .btn-primary:hover svg {
+      transform: translateX(4px);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      width: 40px;
+      height: 1px;
+      background: var(--line);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-left {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .visitor-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .visitor-count {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1rem;
+      color: var(--ink);
+    }
+
+    /* ── DECORATIVE LINE ── */
+    .deco-line {
+      position: fixed;
+      top: 0; left: 0;
+      width: 3px;
+      height: 100vh;
+      background: linear-gradient(to bottom, transparent, var(--accent) 30%, transparent);
+      opacity: 0.5;
+    }
+
+    /* ── FADE IN ── */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.7s ease forwards;
+    }
+    .fade-in:nth-child(1) { animation-delay: 0.05s; }
+    .fade-in:nth-child(2) { animation-delay: 0.15s; }
+    .fade-in:nth-child(3) { animation-delay: 0.25s; }
+    .fade-in:nth-child(4) { animation-delay: 0.35s; }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: none; }
+    }
+
+    @media (max-width: 640px) {
+      .stats { flex-direction: column; }
+      .shell { padding: 0 18px; }
+      .hero h1 { font-size: clamp(1.8rem, 8vw, 2.4rem); }
+      .hero p { font-size: 0.9rem; }
+      main { padding: 40px 0 32px; gap: 32px; }
+      .btn-primary { font-size: 0.85rem; padding: 12px 22px; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      main { padding: 24px 0 20px; gap: 20px; }
+      .hero h1 { font-size: clamp(1.4rem, 5vw, 1.8rem); }
+      .stat-val { font-size: 1.6rem; }
+    }
+  </style>
+  <!-- GoatCounter -->
+  <script data-goatcounter="https://sba-hacettepe.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<div class="deco-line"></div>
+
+<div class="shell">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-mark">
+      <div class="logo-dot"></div>
+      <span class="logo-text">Hacettepe Üniversitesi</span>
+    </div>
+    <span class="year-badge">2027</span>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- HERO -->
+    <div class="hero fade-in">
+      <h1>Sağlık Bilimleri<br/><em>Araştırma Etik</em><br/>Kurulu</h1>
+      <p>Başvuru verileri, kurul kararları ve raportör analizlerine buradan ulaşabilirsiniz.</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats fade-in">
+      <div class="stat accent-stat">
+        <span class="stat-val" id="st-basvuru">0</span>
+        <span class="stat-label">Toplam Başvuru</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="st-toplanti">0</span>
+        <span class="stat-label">Kurul Toplantısı</span>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-row fade-in">
+      <a href="https://raporlapy-dcpo6vbuutjxyzdfzenfbq.streamlit.app/" class="btn-primary" target="_blank">
+        Analiz Portalını Aç
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <span class="hint">Streamlit üzerinde çalışır</span>
+      
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <span class="footer-left">Mahsuni TÜRKATAR &nbsp;·&nbsp; Hacettepe Üniversitesi</span>
+  </footer>
+
+</div>
+
+
+
+<script>
+  // Rakamlar stats.json'dan okunur (yoksa sayfadaki değerler kalır). Örnek: {"basvuru": 120, "toplanti": 4}
+  fetch('stats.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d) return;
+    if (d.basvuru != null) document.getElementById('st-basvuru').textContent = d.basvuru;
+    if (d.toplanti != null) document.getElementById('st-toplanti').textContent = d.toplanti;
+  }).catch(() => {});
+</script>
+</body>
+</html>
