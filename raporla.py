@@ -146,7 +146,8 @@ def load_onceki():
     o["YIL"] = pd.to_numeric(o["YIL"], errors="coerce").fillna(0).astype(int)
     return o
 
-TUM_KOLON = ["YIL","SBA NUMARASI","SORUMLUSU","BİRİMİ","YERİ","ADI","NİTELİĞİ","RAPORTÖR 1","RAPORTÖR 2","GÜNCEL DURUM"] + IZIN_KOLONLARI
+TUM_KOLON = ["YIL","SBA NUMARASI","SORUMLUSU","BİRİMİ","YERİ","ADI","NİTELİĞİ","RAPORTÖR 1","RAPORTÖR 2","GÜNCEL DURUM",
+             "BAŞVURU TARİHİ","KURUL TARİHİ"] + IZIN_KOLONLARI
 
 def tum_yillar():
     """Önceki yıllar + bu yıl tek tabloda (çok yıllı sorgular için)."""
@@ -195,11 +196,12 @@ MENU = [
     ("Süre Takip",       "⏳"),
     ("Kişi Sorgusu",     "🧑‍🔬"),
     ("Yıllar",           "📚"),
+    ("Kurul Dağılımı",   "🗂"),
 ]
 if "tab" not in st.session_state:
     st.session_state.tab = 0
 aktif = st.session_state.tab
-if VERI_YOK and aktif not in (8, 9, 10):
+if VERI_YOK and aktif not in (8, 9, 10, 11):
     aktif = st.session_state.tab = 9
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2029,6 +2031,69 @@ if aktif == 10:
             sp = ty[ty["SORUMLUSU"].ne("")].pivot_table(index="SORUMLUSU", columns="YIL", values="SBA NUMARASI", aggfunc="count", fill_value=0)
             sp["Toplam"] = sp.sum(axis=1); st.markdown("**En çok başvuran sorumlu araştırmacılar**"); st.dataframe(sp.sort_values("Toplam", ascending=False).head(25), use_container_width=True)
         st.caption("Not: Birim adları yıllar arasında farklı yazılmışsa ayrı satırlar olarak görünür.")
+
+# ══ TAB 12: KURUL DAĞILIMI (anabilim dalı / birim bazında) ═══════════════════
+if aktif == 11:
+    _baslik("Kurul Dağılımı — Anabilim Dalı / Birim Bazında",
+            "Seçilen kurul tarihinde hangi birim kaç başvuru yapmış · bu yıl + önceki yıllar (kurul tarihi bulunan kayıtlar)")
+    kd = tum_yillar()
+    def _tarih_coz(seri):
+        a = seri.astype(str).str.strip()
+        iso = pd.to_datetime(a.where(a.str.match(r"^\d{4}-\d{2}-\d{2}")).str[:10], format="%Y-%m-%d", errors="coerce")
+        tr = pd.to_datetime(a.where(a.str.match(r"^\d{2}[/.]\d{2}[/.]\d{4}")).str.replace(".", "/", regex=False),
+                            format="%d/%m/%Y", errors="coerce")
+        return iso.fillna(tr)
+    kd["_KT"] = _tarih_coz(kd["KURUL TARİHİ"])
+    kd = kd[kd["_KT"].notna()].copy()
+    kd["BİRİM"] = kd["BİRİMİ"].astype(str).str.replace(r"\s+", " ", regex=True).str.strip().replace("", "(birim yazılmamış)")
+    def _nit(x):
+        x = str(x).lower()
+        if x.startswith("bireysel"): return "Bireysel"
+        if x.startswith("uzmanl"): return "Uzmanlık tezi"
+        if x.startswith("yüksek lisans"): return "Y.Lisans tezi"
+        if x.startswith("doktora"): return "Doktora"
+        return "Diğer"
+    kd["NİT"] = kd["NİTELİĞİ"].map(_nit)
+    NITS = ["Bireysel", "Uzmanlık tezi", "Y.Lisans tezi", "Doktora", "Diğer"]
+    if kd.empty:
+        _bos("Kurul tarihi girilmiş başvuru bulunamadı.")
+    else:
+        tarihler_kd = sorted(kd["_KT"].unique(), reverse=True)
+        etiketler = [pd.Timestamp(t).strftime("%d.%m.%Y") for t in tarihler_kd]
+        TUMU = "Tüm kurullar (tarih sütunlu)"
+        kc1, kc2 = st.columns([1, 3])
+        with kc1:
+            secim = st.selectbox("Kurul tarihi", [TUMU] + etiketler, index=1, key="kd_tarih")
+        if secim == TUMU:
+            tablo = pd.crosstab(kd["BİRİM"], kd["_KT"].dt.strftime("%d.%m.%Y"))
+            tablo = tablo[[e for e in reversed(etiketler)]]
+            tablo.insert(0, "TOPLAM", tablo.sum(axis=1))
+            tablo = tablo.sort_values("TOPLAM", ascending=False)
+            top_say, alt = int(tablo["TOPLAM"].sum()), len(etiketler)
+            kart_ek = (alt, f"Kurul sayısı")
+        else:
+            alt_df = kd[kd["_KT"].dt.strftime("%d.%m.%Y") == secim]
+            tablo = pd.crosstab(alt_df["BİRİM"], alt_df["NİT"]).reindex(columns=NITS, fill_value=0)
+            tablo.insert(0, "TOPLAM", tablo.sum(axis=1))
+            tablo = tablo.sort_values("TOPLAM", ascending=False)
+            top_say = int(tablo["TOPLAM"].sum())
+            kart_ek = (int(alt_df["NİT"].eq("Bireysel").sum()), "Bireysel araştırma")
+        tablo.index.name = "Birim / Anabilim Dalı"
+        _kartlar([(top_say, "Toplam başvuru", None), (len(tablo), "Birim sayısı", "#2D6A8A"), (kart_ek[0], kart_ek[1], "#C8502A")])
+        genel = tablo.sum(numeric_only=True).to_frame().T
+        genel.index = ["GENEL TOPLAM"]
+        gosterim = pd.concat([genel, tablo])
+        st.dataframe(gosterim, use_container_width=True, height=min(720, 38 + 35 * len(gosterim)))
+        if secim != TUMU:
+            top15 = tablo.head(15).reset_index()
+            fig = px.bar(top15.melt(id_vars="Birim / Anabilim Dalı", value_vars=NITS, var_name="Nitelik", value_name="Adet"),
+                         y="Birim / Anabilim Dalı", x="Adet", color="Nitelik", orientation="h",
+                         title=f"{secim} kurulu — en çok başvuru yapan birimler")
+            fig.update_yaxes(autorange="reversed"); st.plotly_chart(fig, use_container_width=True)
+        st.download_button("⬇ Tabloyu indir (CSV)", gosterim.reset_index().to_csv(index=False, sep=";").encode("utf-8-sig"),
+                           file_name=f"kurul_dagilimi_{secim[:10].replace('.', '-') if secim != TUMU else 'tum_kurullar'}.csv",
+                           mime="text/csv")
+        st.caption("Not: Birim adları yazıldığı gibi sayılır; aynı anabilim dalı farklı yazılmışsa ayrı satır görünür.")
 
 # ── FOOTER ────────────────────────────────────────────────────────────────────
 st.markdown(f"""
