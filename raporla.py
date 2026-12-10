@@ -25,8 +25,8 @@ RAPORTORLER_VARSAYILAN = [
     'Prof. Dr. Ayşe KİN İŞLER', 'Prof. Dr. Yavuz AYHAN',
     'Prof. Dr. Nazmiye Ebru ORTAÇ ERSOY', 'Prof. Dr. Gözde GİRGİN',
     'Doç. Dr. Kübra AYKAÇ', 'Doç. Dr. Tolga ÇAKMAK',
-    'Doç. Dr. Burcu ERSÖZ ALAN', 'Doç. Dr. Ekim GÜMELER',
-    'Dr. Öğr. Üyesi Müge DEMİR',
+    'Doç. Dr. Burcu ERSÖZ ALAN', 'Doç. Dr. Ekim GÜMELER BÜYÜKBAYRAM',
+    'Dr. Öğr. Üyesi Müge DEMİR', 'Dr. Öğr. Üyesi Arda ÇETİNKAYA',
 ]
 
 @st.cache_data
@@ -105,6 +105,13 @@ def izin_kolonlari(d):
 IZIN_KOLONLARI = ["SÜRE DURUMU","KALAN GÜN","İZİN BAŞLANGIÇ_FMT","İZİN BİTİŞ_FMT","UZATILMIŞ BİTİŞ_FMT",
                   "GEÇERLİ BİTİŞ_FMT","UZATMA SAYISI","RAPOR DURUMU","İZİN UYARI"]
 
+ISIM_ESKI_YENI = {"Doç. Dr. Ekim GÜMELER": "Doç. Dr. Ekim GÜMELER BÜYÜKBAYRAM"}
+def _isim_birlestir(d):
+    for c in ("RAPORTÖR 1","RAPORTÖR 2"):
+        if c in d.columns:
+            d[c] = d[c].replace(ISIM_ESKI_YENI)
+    return d
+
 @st.cache_data
 def load():
     df = pd.read_excel(EXCEL_FILE, sheet_name="Başvuru", header=0)
@@ -128,7 +135,7 @@ def load():
             str(x).strip() if pd.notna(x) and str(x).strip() not in ('nan','None','0.0','0','NaT') else '')
     if "DÜZELTME R" not in df.columns:
         df["DÜZELTME R"] = ""
-    return df
+    return _isim_birlestir(df)
 
 @st.cache_data
 def load_onceki():
@@ -159,7 +166,7 @@ def tum_yillar():
             for k in TUM_KOLON:
                 if k not in t.columns: t[k] = ""
             parcalar.append(t[TUM_KOLON].copy())
-    return pd.concat(parcalar, ignore_index=True) if parcalar else pd.DataFrame(columns=TUM_KOLON)
+    return _isim_birlestir(pd.concat(parcalar, ignore_index=True)) if parcalar else pd.DataFrame(columns=TUM_KOLON)
 
 df = load()
 VERI_YOK = len(df) == 0
