@@ -112,6 +112,44 @@ def _isim_birlestir(d):
             d[c] = d[c].replace(ISIM_ESKI_YENI)
     return d
 
+try:
+    from isim_birlestir import kisi_haritasi as _kisi_haritasi
+except ImportError:          # modül yoksa sorumlu adları olduğu gibi kalır
+    _kisi_haritasi = None
+
+
+@st.cache_data
+def _sorumlu_harita():
+    """Aynı kişinin farklı unvan / yazımlarını tek adda toplar (Excel'deki Kişi_Eşleştirme sayfası dikkate alınır)."""
+    if _kisi_haritasi is None:
+        return {}
+    try:
+        kay = []
+        for sayfa, sabit in (("Önceki Yıllar", None), ("Başvuru", YIL)):
+            t = pd.read_excel(EXCEL_FILE, sheet_name=sayfa, header=0, usecols=lambda c: c in ("YIL", "SORUMLUSU", "BİRİMİ"))
+            for i, (y, s, b) in enumerate(zip(t["YIL"] if "YIL" in t else [sabit] * len(t), t["SORUMLUSU"], t["BİRİMİ"])):
+                if pd.notna(s) and str(s).strip() not in ("", "0"):
+                    kay.append((str(s).strip(), str(b).strip() if pd.notna(b) else "", int(y) if pd.notna(y) else (sabit or 0),
+                                i + (100000 if sabit else 0)))
+        try:
+            e = pd.read_excel(EXCEL_FILE, sheet_name="Kişi_Eşleştirme", header=0)
+            esl = [(str(a).strip(), str(b).strip(), str(k) if pd.notna(k) else "")
+                   for a, b, k in zip(e.iloc[:, 0], e.iloc[:, 1], e.iloc[:, 2]) if pd.notna(a) and pd.notna(b)]
+        except Exception:
+            esl = []
+        harita, _ = _kisi_haritasi(kay, esl, _uyeleri_oku() if callable(_uyeleri_oku) else [])
+        return harita
+    except Exception:
+        return {}
+
+
+def _sorumlu_birlestir(d):
+    if "SORUMLUSU" in d.columns and len(d):
+        h = _sorumlu_harita()
+        if h:
+            d["SORUMLUSU"] = d["SORUMLUSU"].map(lambda x: h.get(str(x).strip(), x))
+    return d
+
 @st.cache_data
 def load():
     df = pd.read_excel(EXCEL_FILE, sheet_name="Başvuru", header=0)
@@ -135,7 +173,7 @@ def load():
             str(x).strip() if pd.notna(x) and str(x).strip() not in ('nan','None','0.0','0','NaT') else '')
     if "DÜZELTME R" not in df.columns:
         df["DÜZELTME R"] = ""
-    return _isim_birlestir(df)
+    return _sorumlu_birlestir(_isim_birlestir(df))
 
 @st.cache_data
 def load_onceki():
@@ -151,7 +189,7 @@ def load_onceki():
         if c in IZIN_KOLONLARI or c=="YIL": continue
         o[c] = o[c].apply(lambda x: str(x).strip() if pd.notna(x) and str(x).strip() not in ('nan','None','NaT') else '')
     o["YIL"] = pd.to_numeric(o["YIL"], errors="coerce").fillna(0).astype(int)
-    return o
+    return _sorumlu_birlestir(o)
 
 TUM_KOLON = ["YIL","SBA NUMARASI","SORUMLUSU","BİRİMİ","YERİ","ADI","NİTELİĞİ","RAPORTÖR 1","RAPORTÖR 2","GÜNCEL DURUM",
              "BAŞVURU TARİHİ","KURUL TARİHİ"] + IZIN_KOLONLARI
